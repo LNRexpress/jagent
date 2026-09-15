@@ -9,6 +9,7 @@ import com.nightsky.jagent.tools.FileTools;
 import com.nightsky.jagent.tools.StringTools;
 import com.nightsky.jagent.tools.SystemTools;
 import com.nightsky.jagent.tools.ToolProviderSupplierFactory;
+import com.nightsky.jagent.tools.WebTools;
 
 public class AssistantFactory implements AssistantSupplier {
 
@@ -16,7 +17,8 @@ public class AssistantFactory implements AssistantSupplier {
         new DirectoryTools(),
         new FileTools(),
         new StringTools(),
-        new SystemTools()
+        new SystemTools(),
+        new WebTools()
     };
 
     private ChatModel chatModel;

@@ -103,6 +103,19 @@
             <version>2.17.0</version>
         </dependency>
 
+        <!-- Converting HTML to Markdown -->
+        <dependency>
+            <groupId>com.vladsch.flexmark</groupId>
+            <artifactId>flexmark</artifactId>
+            <version>0.64.8</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.vladsch.flexmark</groupId>
+            <artifactId>flexmark-html2md-converter</artifactId>
+            <version>0.64.8</version>
+        </dependency>
+
         <!-- SLF4J for structured logging -->
         <dependency>
             <groupId>org.slf4j</groupId>
