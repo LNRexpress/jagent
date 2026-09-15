@@ -1,0 +1,11 @@
+Compress the following conversation transcript into a structured document. Prioritize technical accuracy, actionable state, and high-level intent. Retain exact user constraints and critical user choices. Discard chit-chat, rejected options, errors, and obsolete exploratory steps and feedback. Format your output with these specific sections:
+
+- Core objective or goal
+- Completed milestones: actions taken that were successful
+- Decisions made
+- Critical state, code, configurations, etc.
+- Pending tasks or actions
+
+The conversation transcript that you should compress is given below:
+
+{{conversation}}
