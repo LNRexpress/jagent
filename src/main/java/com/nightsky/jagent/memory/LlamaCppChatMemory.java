@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -93,6 +94,14 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
     @Override
     public void add(ChatMessage message) {
+        Optional<LlamaCppChatMessage> opSystemMessage = chatMessages.stream()
+            .filter(msg -> msg.chatMessage() instanceof SystemMessage)
+            .findFirst();
+        if (message instanceof SystemMessage && opSystemMessage.isPresent()) {
+            // Do not add a second system message
+            return;
+        }
+
         int tokenCount = getTokenCountForMessage(message);
 
         notifyChatMessageObservers(message);
