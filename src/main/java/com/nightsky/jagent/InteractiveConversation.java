@@ -1,8 +1,6 @@
 package com.nightsky.jagent;
 
-import dev.langchain4j.memory.ChatMemory;
-
-import com.nightsky.jagent.assistant.Assistant;
+import com.nightsky.jagent.assistant.AgentAssistant;
 import com.nightsky.jagent.memory.CompactableChatMemory;
 
 import org.apache.commons.io.IOUtils;
@@ -26,14 +24,11 @@ public class InteractiveConversation implements ConversationCommand {
 
     private final Logger log;
 
-    private Assistant assistant;
+    private AgentAssistant assistant;
 
-    private ChatMemory chatMemory;
-
-    public InteractiveConversation(Assistant assistant, ChatMemory chatMemory) {
+    public InteractiveConversation(AgentAssistant assistant) {
         this.log = LoggerFactory.getLogger(getClass());
         this.assistant = assistant;
-        this.chatMemory = chatMemory;
     }
 
     private String cleanUserInput(String s) {
@@ -55,12 +50,12 @@ public class InteractiveConversation implements ConversationCommand {
                 if (isBlank(userInput)) continue;
 
                 if (CLEAR_COMMAND.equals(userInput.toLowerCase())) {
-                    chatMemory.clear();
+                    assistant.getChatMemory().clear();
                     continue;
                 }
 
                 if (COMPACT_COMMAND.equals(userInput.toLowerCase()) &&
-                    (chatMemory instanceof CompactableChatMemory compactableChatMemory)
+                    (assistant.getChatMemory() instanceof CompactableChatMemory compactableChatMemory)
                 ) {
                     compactableChatMemory.compact();
                     continue;
@@ -72,10 +67,10 @@ public class InteractiveConversation implements ConversationCommand {
 
                 printThoughts("Working...");
 
-                var answer = assistant.chat(userInput);
+                var response = assistant.prompt(userInput);
 
-                if (isNotBlank(answer)) {
-                    printf("%s%n", answer);
+                if (isNotBlank(response)) {
+                    printf("%s%n", response);
                 }
 
                 // Echo the line back to the user

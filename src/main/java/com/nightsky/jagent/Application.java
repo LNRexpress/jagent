@@ -1,5 +1,6 @@
 package com.nightsky.jagent;
 
+import com.nightsky.jagent.assistant.AgentAssistant;
 import com.nightsky.jagent.assistant.AssistantFactory;
 import com.nightsky.jagent.memory.ChatMemoryFactory;
 import com.nightsky.jagent.model.ChatModelFactory;
@@ -48,11 +49,12 @@ public class Application {
         var chatMemory = chatMemoryFactory.get();
         var assistantFactory = new AssistantFactory(chatModel, chatMemory);
         var assistant = assistantFactory.get();
+        var agentAssistant = new AgentAssistant(assistant, chatMemory);
 
         ConversationCommand command =
             (isBlank(prompt))
-                ? new InteractiveConversation(assistant, chatMemory)
-                : new NonInteractiveConversation(assistant, prompt);
+                ? new InteractiveConversation(agentAssistant)
+                : new NonInteractiveConversation(agentAssistant, prompt);
 
         command.execute();
     }

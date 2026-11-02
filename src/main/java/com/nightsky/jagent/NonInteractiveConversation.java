@@ -2,7 +2,6 @@ package com.nightsky.jagent;
 
 import com.nightsky.jagent.assistant.Assistant;
 
-import static com.nightsky.jagent.support.SystemSupport.printThoughts;
 import static com.nightsky.jagent.support.SystemSupport.printf;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
@@ -18,11 +17,10 @@ public class NonInteractiveConversation implements ConversationCommand {
     }
 
     public void execute() {
-        printThoughts("Working...");
-        var answer = assistant.chat(prompt);
+        var response = assistant.prompt(prompt);
 
-        if (isNotBlank(answer)) {
-            printf("%s%n", answer);
+        if (isNotBlank(response)) {
+            printf("%s%n", response);
         }
     }
 
