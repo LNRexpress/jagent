@@ -18,7 +18,7 @@ public class AgentAssistant implements Assistant {
         return this.assistant.prompt(userMessage);
     }
 
-    public Assistant geAssistant() {
+    public Assistant getAssistant() {
         return this.assistant;
     }
 
