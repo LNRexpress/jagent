@@ -5,13 +5,15 @@ import dev.langchain4j.memory.ChatMemory;
 import com.nightsky.jagent.exception.UnsupportedInferenceProviderException;
 import com.nightsky.jagent.observer.ThoughtPrinter;
 
+import java.util.function.Supplier;
+
 import org.apache.commons.lang3.Strings;
 
 import static com.nightsky.jagent.Constants.INFERENCE_PROVIDER_ID_LLAMA_CPP;
 import static com.nightsky.jagent.Constants.INFERENCE_PROVIDER_PROP_NAME;
 import static java.util.Objects.requireNonNullElse;
 
-public class ChatMemoryFactory implements ChatMemorySupplier {
+public class ChatMemoryFactory implements Supplier<ChatMemory> {
 
     @Override
     public ChatMemory get() {
