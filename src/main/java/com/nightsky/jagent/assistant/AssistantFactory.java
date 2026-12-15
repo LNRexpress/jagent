@@ -11,7 +11,9 @@ import com.nightsky.jagent.tools.SystemTools;
 import com.nightsky.jagent.tools.ToolProviderSupplierFactory;
 import com.nightsky.jagent.tools.WebTools;
 
-public class AssistantFactory implements AssistantSupplier {
+import java.util.function.Supplier;
+
+public class AssistantFactory implements Supplier<Assistant> {
 
     private static final Object[] HIGH_LEVEL_TOOLS = new Object[] {
         new DirectoryTools(),

@@ -4,11 +4,12 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 
 import java.time.Duration;
+import java.util.function.Supplier;
 
 import static com.nightsky.jagent.Constants.*;
 import static java.util.Objects.requireNonNullElse;
 
-public class ChatModelFactory extends ModelFactory implements ChatModelSupplier {
+public class ChatModelFactory extends ModelFactory implements Supplier<ChatModel> {
 
     @Override
     public ChatModel get() {

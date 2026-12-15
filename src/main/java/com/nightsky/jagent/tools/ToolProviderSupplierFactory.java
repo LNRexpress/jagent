@@ -6,13 +6,15 @@ import dev.langchain4j.service.tool.DefaultToolExecutor;
 import dev.langchain4j.service.tool.ToolProvider;
 import dev.langchain4j.service.tool.ToolProviderResult;
 
+import java.util.function.Supplier;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import static com.nightsky.jagent.support.SystemSupport.isMac;
 import static com.nightsky.jagent.support.SystemSupport.isUnix;
 
-public class ToolProviderSupplierFactory implements ToolProviderSupplier {
+public class ToolProviderSupplierFactory implements Supplier<ToolProvider> {
 
     private Logger log;
 

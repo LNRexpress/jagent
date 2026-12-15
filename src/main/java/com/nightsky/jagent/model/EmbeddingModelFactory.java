@@ -3,10 +3,12 @@ package com.nightsky.jagent.model;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 
+import java.util.function.Supplier;
+
 import static com.nightsky.jagent.Constants.*;
 import static java.util.Objects.requireNonNullElse;
 
-public class EmbeddingModelFactory extends ModelFactory implements EmbeddingModelSupplier {
+public class EmbeddingModelFactory extends ModelFactory implements Supplier<EmbeddingModel> {
 
     @Override
     public EmbeddingModel get() {
