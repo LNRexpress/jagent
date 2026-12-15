@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import static com.nightsky.jagent.support.ExecutionSupport.executeCommand;
-import static org.apache.commons.lang3.StringUtils.isNotBlank;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public class FindTool {
 
@@ -25,14 +25,14 @@ public class FindTool {
     )
     public String find(
         @P(name = "arguments",
-           description = "The arguments to supply to the `find` command. This parameter is an array, and each `find` argument shall be its own element in this parameter array. Note that the '-exec' option is not permitted.",
+           description = "The arguments to supply to the `find` command. This parameter is an array, and each `find` argument shall be its own element in this parameter array. Note that the '-exec', '-delete', and '-fprint' options are not permitted.",
            required = true) String ... arguments
     ) {
         var cmdLine = new CommandLine("find");
 
         for (String arg : arguments) {
-            if ("-exec".equals(arg) || (isNotBlank(arg) && arg.contains("-exec"))) {
-                return "[ERROR] '-exec' option is not permitted.";
+            if (isForbiddenArgument(arg)) {
+                return "[ERROR] The '%s' argument is not permitted.".formatted(arg);
             }
             cmdLine.addArgument(arg);
         }
@@ -40,6 +40,28 @@ public class FindTool {
         log.debug("Executing find: {}", cmdLine);
 
         return executeCommand(cmdLine, 0);
+    }
+
+    /**
+     * Checks whether the given argument contains a forbidden option.
+     * The forbidden options are: -exec, -delete, and -fprint.
+     *
+     * @param arg The argument to check
+     * @return true if the argument contains a forbidden option, otherwise false
+     */
+    private boolean isForbiddenArgument(String arg) {
+        if (isBlank(arg)) return false;
+
+        String[] forbiddenOptions = {"-exec", "-delete", "-fprint"};
+
+        for (String option : forbiddenOptions) {
+            if (option.equals(arg) || arg.contains(option)) {
+                log.debug("Blocked forbidden find option: '{}'", option);
+                return true;
+            }
+        }
+
+        return false;
     }
 
 }
