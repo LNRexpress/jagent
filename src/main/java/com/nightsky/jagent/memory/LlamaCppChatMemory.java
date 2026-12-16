@@ -8,6 +8,7 @@ import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.service.AiServices;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nightsky.jagent.model.ChatModelFactory;
@@ -28,7 +29,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.text.StringEscapeUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,12 +40,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
     private static final String TOKENIZE_CONTENT_TYPE = "application/json";
     private static final String TOKENIZE_ENDPOINT = "/tokenize";
-    private static final String TOKENIZE_PAYLOAD_TEMPLATE =
-        """
-            {
-                "content": "%s"
-            }
-        """.trim();
+    private static final String TOKENIZE_CONTENT_FIELD = "content";
 
     private static final String CONTENT_TYPE_HEADER = "Content-Type";
 
@@ -184,6 +179,20 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
     }
 
     /**
+     * Builds the JSON request body for the /tokenize endpoint.
+     *
+     * <p>Jackson performs the escaping. This avoids the broken-JSON bug class that
+     * comes from building JSON with string formatting.
+     *
+     * @param text The text to send to the tokenization endpoint
+     * @return The request body, as a JSON string
+     * @throws JsonProcessingException If the text cannot be serialized to JSON
+     */
+    private String buildTokenizePayload(String text) throws JsonProcessingException {
+        return mapper.writeValueAsString(Map.of(TOKENIZE_CONTENT_FIELD, text));
+    }
+
+    /**
      * Obtains the number of tokens associated with a single piece of text.
      *
      * @param text The text for which the token count should be obtained.
@@ -195,7 +204,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build()
         ) {
-            var jsonPayload = TOKENIZE_PAYLOAD_TEMPLATE.formatted(StringEscapeUtils.escapeJson(text));
+            var jsonPayload = buildTokenizePayload(text);
 
             var request = HttpRequest.newBuilder()
                 .uri(URI.create(apiBaseEndpoint + TOKENIZE_ENDPOINT))
