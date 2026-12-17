@@ -56,7 +56,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
     private String memoryId;
 
-    private List<LlamaCppChatMessage> chatMessages;
+    private List<ModelChatMessage> chatMessages;
 
     private int maximumContextSize;
 
@@ -89,7 +89,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
     @Override
     public void add(ChatMessage message) {
-        Optional<LlamaCppChatMessage> opSystemMessage = chatMessages.stream()
+        Optional<ModelChatMessage> opSystemMessage = chatMessages.stream()
             .filter(msg -> msg.chatMessage() instanceof SystemMessage)
             .findFirst();
         if (message instanceof SystemMessage && opSystemMessage.isPresent()) {
@@ -109,7 +109,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
         // TODO: check if the compacted conversation + the new message fit in the context window
 
-        chatMessages.add(new LlamaCppChatMessage(message, tokenCount));
+        chatMessages.add(new ModelChatMessage(message, tokenCount));
     }
 
     @Override
@@ -120,7 +120,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
     @Override
     public void clear() {
         // Remove all messages execept the first system message:
-        List<LlamaCppChatMessage> retainedMessages = chatMessages.stream()
+        List<ModelChatMessage> retainedMessages = chatMessages.stream()
             .filter(m -> m.chatMessage().type() == ChatMessageType.SYSTEM)
             .limit(1)
             .toList();
@@ -249,13 +249,13 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
         clear();
 
         // Add a user message to the list introducing the compacted conversation
-        chatMessages.add(new LlamaCppChatMessage(
+        chatMessages.add(new ModelChatMessage(
             UserMessage.from(COMPACTED_CONVERSATION_USER_MESSAGE),
             getTokenCountForText(COMPACTED_CONVERSATION_USER_MESSAGE)
         ));
 
         // Add the compacted conversation to the list
-        chatMessages.add(new LlamaCppChatMessage(
+        chatMessages.add(new ModelChatMessage(
             UserMessage.from(compactedConversation),
             getTokenCountForText(compactedConversation)
         ));
@@ -268,7 +268,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
             .collect(Collectors.joining("\n\n"));
     }
 
-    protected String unwrapChatMessage(LlamaCppChatMessage message) {
+    protected String unwrapChatMessage(ModelChatMessage message) {
         var buf = new StringBuilder("");
 
         switch(message.chatMessage().type()) {
