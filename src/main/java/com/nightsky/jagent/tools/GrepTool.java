@@ -4,18 +4,21 @@ import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.SearchBehavior;
 import dev.langchain4j.agent.tool.Tool;
 
+import com.nightsky.jagent.support.CommandExecutor;
+
 import org.apache.commons.exec.CommandLine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import static com.nightsky.jagent.support.ExecutionSupport.executeCommand;
 
 public class GrepTool {
 
     private Logger log;
 
-    public GrepTool() {
+    private final CommandExecutor executor;
+
+    public GrepTool(CommandExecutor executor) {
         this.log = LoggerFactory.getLogger(getClass());
+        this.executor = executor;
     }
 
     @Tool(
@@ -39,7 +42,7 @@ public class GrepTool {
 
         log.debug("Executing grep: {}", cmdLine);
 
-        return executeCommand(cmdLine, expectedReturnCode, "[ERROR] Failed to execute grep. Perhaps try another form.");
+        return executor.execute(cmdLine, expectedReturnCode, "[ERROR] Failed to execute grep. Perhaps try another form.");
     }
 
 }

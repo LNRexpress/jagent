@@ -4,6 +4,7 @@ import dev.langchain4j.memory.ChatMemory;
 
 import com.nightsky.jagent.exception.UnsupportedInferenceProviderException;
 import com.nightsky.jagent.observer.ThoughtPrinter;
+import com.nightsky.jagent.support.Console;
 
 import java.util.function.Supplier;
 
@@ -15,6 +16,12 @@ import static java.util.Objects.requireNonNullElse;
 
 public class ChatMemoryFactory implements Supplier<ChatMemory> {
 
+    private final Console console;
+
+    public ChatMemoryFactory(Console console) {
+        this.console = console;
+    }
+
     @Override
     public ChatMemory get() {
         String inferenceProviderId = requireNonNullElse(
@@ -24,7 +31,7 @@ public class ChatMemoryFactory implements Supplier<ChatMemory> {
 
         if (Strings.CI.equals(INFERENCE_PROVIDER_ID_LLAMA_CPP, inferenceProviderId)) {
             var memory = new LlamaCppChatMemory();
-            memory.addChatMessageObserver(new ThoughtPrinter());
+            memory.addChatMessageObserver(new ThoughtPrinter(console));
             return memory;
         }
 

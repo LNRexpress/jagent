@@ -11,4 +11,6 @@ public class Constants {
     public static final String MODEL_CONTEXT_SIZE_PROP_NAME = "model.context.size";
     public static final String DEFAULT_MODEL_CONTEXT_SIZE = "2048";
 
+    public static final long COMMAND_TIMEOUT_MILLIS = 3 * 1000L; // 3 seconds
+
 }

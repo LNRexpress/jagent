@@ -3,9 +3,15 @@ package com.nightsky.jagent.observer;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 
-import static com.nightsky.jagent.support.SystemSupport.printThoughts;
+import com.nightsky.jagent.support.Console;
 
 public class ThoughtPrinter implements ChatMessageObserver {
+
+    private final Console console;
+
+    public ThoughtPrinter(Console console) {
+        this.console = console;
+    }
 
     @Override
     public void update(ChatMessage message) {
@@ -16,7 +22,7 @@ public class ThoughtPrinter implements ChatMessageObserver {
         AiMessage msg = (AiMessage) message;
         String thoughts = msg.thinking();
 
-        printThoughts(thoughts);
+        console.printThoughts(thoughts);
     }
 
 }

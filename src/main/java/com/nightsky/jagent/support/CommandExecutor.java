@@ -11,18 +11,27 @@ import org.slf4j.LoggerFactory;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
-public class ExecutionSupport {
+/**
+ * Executes operating system commands. This replaces the static
+ * {@code ExecutionSupport} utility class. Callers receive the executor
+ * through the constructor, so tests can substitute or record behavior.
+ */
+public class CommandExecutor {
 
-    private static Logger log = LoggerFactory.getLogger(ExecutionSupport.class);
+    private final Logger log = LoggerFactory.getLogger(CommandExecutor.class);
 
-    private static final long COMMAND_TIMEOUT_MILLIS = 3 * 1000L; // 3 seconds
+    private final long timeoutMillis;
 
-    public static String executeCommand(CommandLine cmdLine, int expectedExitCode) {
-        return executeCommand(cmdLine, expectedExitCode, null);
+    public CommandExecutor(long timeoutMillis) {
+        this.timeoutMillis = timeoutMillis;
     }
 
-    public static String executeCommand(CommandLine cmdLine, int expectedExitCode, String errorMessage) {
-        var watchdog = new ExecuteWatchdog(COMMAND_TIMEOUT_MILLIS);
+    public String execute(CommandLine cmdLine, int expectedExitCode) {
+        return execute(cmdLine, expectedExitCode, null);
+    }
+
+    public String execute(CommandLine cmdLine, int expectedExitCode, String errorMessage) {
+        var watchdog = new ExecuteWatchdog(timeoutMillis);
         var out = new ByteArrayOutputStream();
         var err = new ByteArrayOutputStream();
         var streamHandler = new PumpStreamHandler(out, err);

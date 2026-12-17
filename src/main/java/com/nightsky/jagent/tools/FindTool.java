@@ -4,19 +4,23 @@ import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.SearchBehavior;
 import dev.langchain4j.agent.tool.Tool;
 
+import com.nightsky.jagent.support.CommandExecutor;
+
 import org.apache.commons.exec.CommandLine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static com.nightsky.jagent.support.ExecutionSupport.executeCommand;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public class FindTool {
 
     private Logger log;
 
-    public FindTool() {
+    private final CommandExecutor executor;
+
+    public FindTool(CommandExecutor executor) {
         this.log = LoggerFactory.getLogger(getClass());
+        this.executor = executor;
     }
 
     @Tool(
@@ -39,7 +43,7 @@ public class FindTool {
 
         log.debug("Executing find: {}", cmdLine);
 
-        return executeCommand(cmdLine, 0);
+        return executor.execute(cmdLine, 0);
     }
 
     /**

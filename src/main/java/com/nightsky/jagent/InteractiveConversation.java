@@ -2,6 +2,7 @@ package com.nightsky.jagent;
 
 import com.nightsky.jagent.assistant.AgentAssistant;
 import com.nightsky.jagent.memory.CompactableChatMemory;
+import com.nightsky.jagent.support.Console;
 
 import org.apache.commons.io.IOUtils;
 import org.jline.reader.LineReaderBuilder;
@@ -11,8 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import static com.nightsky.jagent.Constants.APP_NAME;
-import static com.nightsky.jagent.support.SystemSupport.printThoughts;
-import static com.nightsky.jagent.support.SystemSupport.printf;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
@@ -24,11 +23,14 @@ public class InteractiveConversation implements ConversationCommand {
 
     private final Logger log;
 
+    private final Console console;
+
     private AgentAssistant assistant;
 
-    public InteractiveConversation(AgentAssistant assistant) {
+    public InteractiveConversation(AgentAssistant assistant, Console console) {
         this.log = LoggerFactory.getLogger(getClass());
         this.assistant = assistant;
+        this.console = console;
     }
 
     private String cleanUserInput(String s) {
@@ -65,17 +67,13 @@ public class InteractiveConversation implements ConversationCommand {
                     break;
                 }
 
-                printThoughts("Working...");
+                console.printThoughts("Working...");
 
                 var response = assistant.prompt(userInput);
 
                 if (isNotBlank(response)) {
-                    printf("%s%n", response);
+                    console.printf("%s%n", response);
                 }
-
-                // Echo the line back to the user
-                // terminal.writer().println("You entered: " + line);
-                // terminal.flush();
             } while (true);
         } catch (Exception e) {
             log.error("Fatal error occurred", e);

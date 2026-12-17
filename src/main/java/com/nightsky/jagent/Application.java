@@ -4,6 +4,8 @@ import com.nightsky.jagent.assistant.AgentAssistant;
 import com.nightsky.jagent.assistant.AssistantFactory;
 import com.nightsky.jagent.memory.ChatMemoryFactory;
 import com.nightsky.jagent.model.ChatModelFactory;
+import com.nightsky.jagent.support.CommandExecutor;
+import com.nightsky.jagent.support.Console;
 
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.DefaultParser;
@@ -11,6 +13,7 @@ import org.apache.commons.cli.Options;
 import org.apache.commons.cli.help.HelpFormatter;
 
 import static com.nightsky.jagent.Constants.APP_NAME;
+import static com.nightsky.jagent.Constants.COMMAND_TIMEOUT_MILLIS;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public class Application {
@@ -33,28 +36,32 @@ public class Application {
         }
     }
 
-    private static String extractPromptFrom(CommandLine commandLine) {
-        return new PromptSupplier(commandLine).get();
+    private static String extractPromptFrom(CommandLine commandLine, Console console) {
+        return new PromptSupplier(commandLine, console).get();
     }
 
     public static void main(String [] args) {
         var options = new Options();
         addOptions(options);
         var commandLine = parseCommandLine(options, args);
-        var prompt = extractPromptFrom(commandLine);
+
+        var console = new Console();
+        var commandExecutor = new CommandExecutor(COMMAND_TIMEOUT_MILLIS);
+
+        var prompt = extractPromptFrom(commandLine, console);
 
         var chatModelFactory = new ChatModelFactory();
         var chatModel = chatModelFactory.get();
-        var chatMemoryFactory = new ChatMemoryFactory();
+        var chatMemoryFactory = new ChatMemoryFactory(console);
         var chatMemory = chatMemoryFactory.get();
-        var assistantFactory = new AssistantFactory(chatModel, chatMemory);
+        var assistantFactory = new AssistantFactory(chatModel, chatMemory, commandExecutor);
         var assistant = assistantFactory.get();
         var agentAssistant = new AgentAssistant(assistant, chatMemory);
 
         ConversationCommand command =
             (isBlank(prompt))
-                ? new InteractiveConversation(agentAssistant)
-                : new NonInteractiveConversation(agentAssistant, prompt);
+                ? new InteractiveConversation(agentAssistant, console)
+                : new NonInteractiveConversation(agentAssistant, prompt, console);
 
         command.execute();
     }
