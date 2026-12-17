@@ -18,10 +18,15 @@ public class ChatModelFactory extends ModelFactory implements Supplier<ChatModel
             DEFAULT_API_BASE_ENDPOINT
         );
 
+        String modelName = requireNonNullElse(
+            System.getProperty(MODEL_NAME_PROP_NAME),
+            "local-model"
+        );
+
         var builder = OpenAiChatModel.builder()
             .baseUrl(apiBaseEndpoint + "/v1")
             .apiKey("local-provider-does-not-require-key") // Dummy token value
-            .modelName("local-model") // Pass a placeholder string
+            .modelName(modelName)
             .returnThinking(true)
             .timeout(Duration.ofSeconds(3600))
             .logRequests(isRequestLoggingEnabled())
