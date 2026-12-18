@@ -3,10 +3,14 @@ package com.nightsky.jagent.memory;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.ChatMessageType;
 import dev.langchain4j.data.message.SystemMessage;
-import dev.langchain4j.memory.ChatMemory;
+import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 
+import com.nightsky.jagent.memory.strategy.ConversationPacker;
+import com.nightsky.jagent.memory.strategy.DefaultConversationPacker;
+import com.nightsky.jagent.memory.strategy.MemoryCompactionStrategy;
+import com.nightsky.jagent.memory.strategy.SummarizationCompactor;
 import com.nightsky.jagent.observer.ChatMessageObserver;
 
 import java.util.ArrayList;
@@ -21,7 +25,7 @@ import org.slf4j.LoggerFactory;
 import static com.nightsky.jagent.Constants.*;
 import static java.util.Objects.requireNonNullElse;
 
-public class LiteRTLMChatMemory implements ChatMemory, ChatModelListener {
+public class LiteRTLMChatMemory implements ChatModelListener, CompactableChatMemory {
 
     private final Logger log;
 
@@ -35,10 +39,22 @@ public class LiteRTLMChatMemory implements ChatMemory, ChatModelListener {
 
     private int maximumTokenCount;
 
+    private final ConversationPacker packer;
+
+    private final MemoryCompactionStrategy strategy;
+
+    private static final String COMPACTED_CONVERSATION_USER_MESSAGE = """
+        The follow message is a summary of our prior interactions. Use the summary to inform your forthcoming actions.
+    """.trim();
+
     /**
      * Chat memory designed specifically for LiteRT-LM
      */
     public LiteRTLMChatMemory() {
+        this(new DefaultConversationPacker(), new SummarizationCompactor());
+    }
+
+    public LiteRTLMChatMemory(ConversationPacker packer, MemoryCompactionStrategy strategy) {
         this.memoryId = UUID.randomUUID().toString();
         this.chatMessages = new LinkedList<>();
         this.chatMessageObservers = new ArrayList<>();
@@ -52,6 +68,8 @@ public class LiteRTLMChatMemory implements ChatMemory, ChatModelListener {
         );
 
         this.log = LoggerFactory.getLogger(getClass());
+        this.packer = packer;
+        this.strategy = strategy;
     }
 
     @Override
@@ -71,6 +89,8 @@ public class LiteRTLMChatMemory implements ChatMemory, ChatModelListener {
 
         notifyChatMessageObservers(message);
 
+        compactConversationIfNeeded(message);
+
         chatMessages.add(new ModelChatMessage(message, 0));
     }
 
@@ -81,7 +101,7 @@ public class LiteRTLMChatMemory implements ChatMemory, ChatModelListener {
 
     @Override
     public void clear() {
-        // Remove all messages execept the first system message:
+        // Remove all messages except the first system message:
         List<ModelChatMessage> retainedMessages = chatMessages.stream()
             .filter(m -> m.chatMessage().type() == ChatMessageType.SYSTEM)
             .limit(1)
@@ -106,6 +126,42 @@ public class LiteRTLMChatMemory implements ChatMemory, ChatModelListener {
 
         if (((double)memoryTokenCount) > tokenCountThreshold) {
             log.warn("Memory is too large. Compaction needed.");
+        }
+    }
+
+    @Override
+    public void compact() {
+        String packed = packer.pack(chatMessages);
+        String compacted = strategy.compact(packed);
+
+        // Remove all messages execept the first system message
+        List<ModelChatMessage> retainedMessages = chatMessages.stream()
+            .filter(m -> m.chatMessage().type() == ChatMessageType.SYSTEM)
+            .limit(1)
+            .toList();
+
+        chatMessages.clear();
+        chatMessages.addAll(retainedMessages);
+
+        // Add a user message to the list introducing the compacted conversation
+        chatMessages.add(new ModelChatMessage(
+            UserMessage.from(COMPACTED_CONVERSATION_USER_MESSAGE),
+            0
+        ));
+
+        // Add the compacted conversation to the list
+        chatMessages.add(new ModelChatMessage(
+            UserMessage.from(compacted),
+            0
+        ));
+
+        log.debug("Memory compacted.");
+    }
+
+    protected void compactConversationIfNeeded(ChatMessage message) {
+        double threshold = 0.9 * ((double) maximumTokenCount);
+        if (((double) memoryTokenCount) > threshold) {
+            compact();
         }
     }
 
