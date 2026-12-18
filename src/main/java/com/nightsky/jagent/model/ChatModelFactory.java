@@ -1,15 +1,23 @@
 package com.nightsky.jagent.model;
 
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Supplier;
 
 import static com.nightsky.jagent.Constants.*;
 import static java.util.Objects.requireNonNullElse;
 
 public class ChatModelFactory extends ModelFactory implements Supplier<ChatModel> {
+
+    private final List<ChatModelListener> chatModelListeners;
+
+    public ChatModelFactory(List<ChatModelListener> chatModelListeners) {
+        this.chatModelListeners = chatModelListeners;
+    }
 
     @Override
     public ChatModel get() {
@@ -27,6 +35,7 @@ public class ChatModelFactory extends ModelFactory implements Supplier<ChatModel
             .baseUrl(apiBaseEndpoint + "/v1")
             .apiKey("local-provider-does-not-require-key") // Dummy token value
             .modelName(modelName)
+            .listeners(chatModelListeners)
             .returnThinking(true)
             .timeout(Duration.ofSeconds(3600))
             .logRequests(isRequestLoggingEnabled())

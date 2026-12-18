@@ -4,6 +4,8 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.ChatMessageType;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.memory.ChatMemory;
+import dev.langchain4j.model.chat.listener.ChatModelListener;
+import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 
 import com.nightsky.jagent.observer.ChatMessageObserver;
 
@@ -13,13 +15,25 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public class LiteRTLMChatMemory implements ChatMemory {
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import static com.nightsky.jagent.Constants.*;
+import static java.util.Objects.requireNonNullElse;
+
+public class LiteRTLMChatMemory implements ChatMemory, ChatModelListener {
+
+    private final Logger log;
 
     private String memoryId;
 
     private List<ModelChatMessage> chatMessages;
 
     private final List<ChatMessageObserver> chatMessageObservers;
+
+    private int memoryTokenCount;
+
+    private int maximumTokenCount;
 
     /**
      * Chat memory designed specifically for LiteRT-LM
@@ -28,6 +42,16 @@ public class LiteRTLMChatMemory implements ChatMemory {
         this.memoryId = UUID.randomUUID().toString();
         this.chatMessages = new LinkedList<>();
         this.chatMessageObservers = new ArrayList<>();
+
+        this.memoryTokenCount = 0;
+        this.maximumTokenCount = Integer.parseInt(
+            requireNonNullElse(
+                System.getProperty(MODEL_CONTEXT_SIZE_PROP_NAME),
+                DEFAULT_MODEL_CONTEXT_SIZE
+            )
+        );
+
+        this.log = LoggerFactory.getLogger(getClass());
     }
 
     @Override
@@ -65,6 +89,24 @@ public class LiteRTLMChatMemory implements ChatMemory {
 
         chatMessages.clear();
         chatMessages.addAll(retainedMessages);
+        memoryTokenCount = 0;
+    }
+
+    @Override
+    public void onResponse(ChatModelResponseContext responseContext) {
+        var chatResponse = responseContext.chatResponse();
+        if (chatResponse == null) return;
+
+        var tokenUsage = chatResponse.tokenUsage();
+        if (tokenUsage == null) return;
+
+        memoryTokenCount = tokenUsage.totalTokenCount();
+
+        double tokenCountThreshold = 0.9 * ((double) maximumTokenCount);
+
+        if (((double)memoryTokenCount) > tokenCountThreshold) {
+            log.warn("Memory is too large. Compaction needed.");
+        }
     }
 
     public void addChatMessageObserver(ChatMessageObserver observer) {

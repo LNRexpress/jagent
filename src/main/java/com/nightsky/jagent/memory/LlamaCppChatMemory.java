@@ -238,7 +238,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
      */
     @Override
     public void compact() {
-        var chatModelFactory = new ChatModelFactory();
+        var chatModelFactory = new ChatModelFactory(List.of());
         var memoryCompactingSubagent = AiServices.builder(MemoryCompactor.class)
             .chatModel(chatModelFactory.get())
             .build();
