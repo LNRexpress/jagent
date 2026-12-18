@@ -8,13 +8,14 @@ jagent is a Java-based LLM agent built on top of LangChain4j.
 
 - Java 25 or higher
 - Maven 3.9.9 or higher
-- An inference provider. **Currently, only llama.cpp is supported.**
+- An inference provider. **Currently, only LiteRT-LM and llama.cpp are supported.**
 
 ## Supported Models
 
 - Gemma 4
 - Qwen 3.6
 - Qwen 3.8
+- Qwen 4
 
 ## Usage
 To run jagent, follow these steps:
