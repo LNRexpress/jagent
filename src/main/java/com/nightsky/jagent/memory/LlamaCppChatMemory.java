@@ -6,14 +6,15 @@ import dev.langchain4j.data.message.ChatMessageType;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.service.AiServices;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nightsky.jagent.model.ChatModelFactory;
 import com.nightsky.jagent.observer.ChatMessageObserver;
-import com.nightsky.jagent.subagent.MemoryCompactor;
+import com.nightsky.jagent.memory.strategy.ConversationPacker;
+import com.nightsky.jagent.memory.strategy.DefaultConversationPacker;
+import com.nightsky.jagent.memory.strategy.MemoryCompactionStrategy;
+import com.nightsky.jagent.memory.strategy.SummarizationCompactor;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,9 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,10 +61,18 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
     private final List<ChatMessageObserver> chatMessageObservers;
 
+    private final ConversationPacker packer;
+
+    private final MemoryCompactionStrategy strategy;
+
     /**
      * Chat memory designed specifically for llama.cpp
      */
     public LlamaCppChatMemory() {
+        this(new DefaultConversationPacker(), new SummarizationCompactor());
+    }
+
+    public LlamaCppChatMemory(ConversationPacker packer, MemoryCompactionStrategy strategy) {
         this.apiBaseEndpoint = requireNonNullElse(
             System.getProperty(INFERENCE_PROVIDER_ENDPOINT_PROP_NAME),
             DEFAULT_API_BASE_ENDPOINT
@@ -80,6 +87,8 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
         );
         this.log = LoggerFactory.getLogger(getClass());
         this.chatMessageObservers = new ArrayList<>();
+        this.packer = packer;
+        this.strategy = strategy;
     }
 
     @Override
@@ -119,7 +128,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
     @Override
     public void clear() {
-        // Remove all messages execept the first system message:
+        // Remove all messages except the first system message:
         List<ModelChatMessage> retainedMessages = chatMessages.stream()
             .filter(m -> m.chatMessage().type() == ChatMessageType.SYSTEM)
             .limit(1)
@@ -181,10 +190,7 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
     /**
      * Builds the JSON request body for the /tokenize endpoint.
      *
-     * <p>Jackson performs the escaping. This avoids the broken-JSON bug class that
-     * comes from building JSON with string formatting.
-     *
-     * @param text The text to send to the tokenization endpoint
+     * @param text The text to be serialized to JSON
      * @return The request body, as a JSON string
      * @throws JsonProcessingException If the text cannot be serialized to JSON
      */
@@ -238,12 +244,8 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
      */
     @Override
     public void compact() {
-        var chatModelFactory = new ChatModelFactory(List.of());
-        var memoryCompactingSubagent = AiServices.builder(MemoryCompactor.class)
-            .chatModel(chatModelFactory.get())
-            .build();
-        var conversation = packConversation();
-        var compactedConversation = memoryCompactingSubagent.compact(conversation);
+        var conversation = packer.pack(chatMessages);
+        var compactedConversation = strategy.compact(conversation);
 
         // Remove all messages execept the first system message
         clear();
@@ -259,55 +261,6 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
             UserMessage.from(compactedConversation),
             getTokenCountForText(compactedConversation)
         ));
-    }
-
-    protected String packConversation() {
-        return chatMessages.stream()
-            .map(this::unwrapChatMessage)
-            .filter(StringUtils::isNotBlank)
-            .collect(Collectors.joining("\n\n"));
-    }
-
-    protected String unwrapChatMessage(ModelChatMessage message) {
-        var buf = new StringBuilder("");
-
-        switch(message.chatMessage().type()) {
-            case SYSTEM:
-                var systemMessage = (SystemMessage) message.chatMessage();
-                buf.append("--------\n");
-                buf.append("SYSTEM: %s%n".formatted(systemMessage.text()));
-                break;
-            case USER:
-                var userMessage = (UserMessage) message.chatMessage();
-                buf.append("--------\n");
-                buf.append("USER: %s%n".formatted(userMessage.singleText()));
-                break;
-            case AI:
-                var aiMessage = (AiMessage) message.chatMessage();
-                if (isNotBlank(aiMessage.text())) {
-                    buf.append("--------\n");
-                    buf.append("ASSISTANT: %s%n".formatted(aiMessage.text()));
-                } else if (aiMessage.hasToolExecutionRequests()) {
-                    aiMessage.toolExecutionRequests().stream().forEach(request -> {
-                        buf.append("--------\n");
-                        buf.append("TOOL EXECUTION ID: %s%n".formatted(request.id()));
-                        buf.append("TOOL NAME: %s%n".formatted(request.name()));
-                        buf.append("TOOL ARGUMENTS: %n%s%n".formatted(request.arguments()));
-                    });
-                }
-                break;
-            case TOOL_EXECUTION_RESULT:
-                var toolExecutionResultMessage = (ToolExecutionResultMessage) message.chatMessage();
-                buf.append("--------\n");
-                buf.append("TOOL EXECUTION ID: %s%n".formatted(toolExecutionResultMessage.id()));
-                buf.append("TOOL NAME: %s%n".formatted(toolExecutionResultMessage.toolName()));
-                buf.append("TOOL RESULT: %n%s%n".formatted(toolExecutionResultMessage.text()));
-                break;
-            default:
-                break;
-        }
-
-        return buf.toString();
     }
 
 }
