@@ -44,7 +44,8 @@ public class DefaultConversationPacker implements ConversationPacker {
                 if (StringUtils.isNotBlank(aiMessage.text())) {
                     buf.append("--------\n");
                     buf.append("ASSISTANT: %s%n".formatted(aiMessage.text()));
-                } else if (aiMessage.hasToolExecutionRequests()) {
+                }
+                if (aiMessage.hasToolExecutionRequests()) {
                     aiMessage.toolExecutionRequests().stream().forEach(request -> {
                         buf.append("--------\n");
                         buf.append("TOOL EXECUTION ID: %s%n".formatted(request.id()));
