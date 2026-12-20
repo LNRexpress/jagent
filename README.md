@@ -13,6 +13,7 @@ jagent is a Java-based LLM agent built on top of LangChain4j.
 ## Supported Models
 
 - Gemma 4
+- Inkling 2 Mini
 - Qwen 3.6
 - Qwen 3.8
 - Qwen 4
