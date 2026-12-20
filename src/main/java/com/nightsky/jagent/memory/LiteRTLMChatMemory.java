@@ -155,6 +155,8 @@ public class LiteRTLMChatMemory implements ChatModelListener, CompactableChatMem
             0
         ));
 
+        memoryTokenCount = 0;
+
         log.debug("Memory compacted.");
     }
 
