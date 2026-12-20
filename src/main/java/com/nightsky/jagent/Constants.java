@@ -18,6 +18,11 @@ public class Constants {
     public static final String INFERENCE_PROVIDER_ID_LITERT_LM = "litert-lm";
     public static final String INFERENCE_PROVIDER_ID_LLAMA_CPP = "llama.cpp";
 
+    // Memory compaction
+    public static final String COMPACTED_CONVERSATION_USER_MESSAGE =
+        "The following message is a summary of our prior interactions. " +
+        "Use the summary to inform your forthcoming actions.";
+
     public static final long COMMAND_TIMEOUT_MILLIS = 3 * 1000L; // 3 seconds
 
 }

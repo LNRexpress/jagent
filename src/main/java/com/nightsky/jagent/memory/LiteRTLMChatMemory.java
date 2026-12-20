@@ -43,10 +43,6 @@ public class LiteRTLMChatMemory implements ChatModelListener, CompactableChatMem
 
     private final MemoryCompactionStrategy strategy;
 
-    private static final String COMPACTED_CONVERSATION_USER_MESSAGE = """
-        The follow message is a summary of our prior interactions. Use the summary to inform your forthcoming actions.
-    """.trim();
-
     /**
      * Chat memory designed specifically for LiteRT-LM
      */

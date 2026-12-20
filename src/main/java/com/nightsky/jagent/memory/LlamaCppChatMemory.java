@@ -43,10 +43,6 @@ public class LlamaCppChatMemory implements CompactableChatMemory {
 
     private static final String CONTENT_TYPE_HEADER = "Content-Type";
 
-    private static final String COMPACTED_CONVERSATION_USER_MESSAGE = """
-        The follow message is a summary of our prior interactions. Use the summary to inform your forthcoming actions.
-    """.trim();
-
     private final Logger log;
 
     private final ObjectMapper mapper = new ObjectMapper();
