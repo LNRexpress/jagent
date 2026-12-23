@@ -4,6 +4,7 @@ import com.nightsky.jagent.assistant.StreamingAssistant;
 import com.nightsky.jagent.io.OutputRenderer;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class StreamingChatExecutor implements ChatExecutor {
 
@@ -18,8 +19,15 @@ public class StreamingChatExecutor implements ChatExecutor {
         // The latch is used to signal the completion of the model's response
         CountDownLatch latch = new CountDownLatch(1);
 
+        AtomicBoolean responseStarted = new AtomicBoolean(false);
+
         assistant.prompt(prompt)
-            .onPartialResponse((response) -> renderer.renderPartialResponse(response))
+            .onPartialResponse((response) -> {
+                if (responseStarted.compareAndSet(false, true)) {
+                    renderer.renderText("%s%n", "");
+                }
+                renderer.renderPartialResponse(response);
+            })
             .onPartialThinking((thoughts) -> renderer.renderPartialThoughts(thoughts.text()))
             .onCompleteResponse(chatResponse -> {
                 renderer.renderText("%s%n", "");
