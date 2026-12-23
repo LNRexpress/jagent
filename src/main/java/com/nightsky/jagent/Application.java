@@ -66,6 +66,18 @@ public class Application {
         return listeners;
     }
 
+    private static ConversationCommand blockingCommand(ChatMemory memory, OutputRenderer renderer, String prompt) {
+        var model = new ChatModelFactory(chatModelListeners(memory, renderer)).get();
+        var executor = new ChatExecutorFactory(model, null, memory).create(false);
+        return () -> executor.execute(prompt, renderer);
+    }
+
+    private static ConversationCommand streamingCommand(ChatMemory memory, OutputRenderer renderer) {
+        var model = new StreamingChatModelFactory(asChatModelListenerList(memory)).get();
+        var executor = new ChatExecutorFactory(null, model, memory).create(true);
+        return new InteractiveConversation(executor, renderer, memory);
+    }
+
     public static void main(String [] args) {
         var options = new Options();
         addOptions(options);
@@ -79,20 +91,12 @@ public class Application {
         var chatMemoryFactory = new ChatMemoryFactory();
         var chatMemory = chatMemoryFactory.get();
 
-        // Initialize chat model
-        var chatModelFactory = new ChatModelFactory(chatModelListeners(chatMemory, renderer));
-        var chatModel = chatModelFactory.get();
-        var streamingChatModelFactory = new StreamingChatModelFactory(asChatModelListenerList(chatMemory));
-        var streamingChatModel = streamingChatModelFactory.get();
-
-        var chatExecutorFactory = new ChatExecutorFactory(chatModel, streamingChatModel, chatMemory);
-        var chatExecutor = chatExecutorFactory.create(false);
-        var streamingChatExecutor = chatExecutorFactory.create(true);
-
-        ConversationCommand command =
-            (isBlank(prompt))
-                ? new InteractiveConversation(streamingChatExecutor, renderer, chatMemory)
-                : () -> chatExecutor.execute(prompt, renderer);
+        ConversationCommand command;
+        if (isBlank(prompt)) {
+            command = streamingCommand(chatMemory, renderer);
+        } else {
+            command = blockingCommand(chatMemory, renderer, prompt);
+        }
 
         command.execute();
     }
