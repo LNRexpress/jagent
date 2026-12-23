@@ -4,7 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 
-import com.nightsky.jagent.support.Console;
+import com.nightsky.jagent.io.OutputRenderer;
 
 import org.apache.commons.cli.CommandLine;
 import org.slf4j.Logger;
@@ -14,14 +14,14 @@ public class PromptSupplier implements Supplier<String> {
 
     private final Logger log;
 
-    private final Console console;
+    private final OutputRenderer renderer;
 
     private CommandLine cmd;
 
-    public PromptSupplier(CommandLine cmd, Console console) {
+    public PromptSupplier(CommandLine cmd, OutputRenderer renderer) {
         this.log = LoggerFactory.getLogger(getClass());
         this.cmd = cmd;
-        this.console = console;
+        this.renderer = renderer;
     }
 
     @Override
@@ -29,7 +29,7 @@ public class PromptSupplier implements Supplier<String> {
         if (cmd.hasOption("p")) {
             return cmd.getOptionValue("prompt");
         } else if (cmd.hasOption("pf")) {
-            console.printThoughts("Reading prompt from file....");
+            renderer.renderThoughts("Reading prompt from file....");
             var promptFilePath = cmd.getOptionValue("prompt-file");
             try {
                 var path = Path.of(promptFilePath);

@@ -1,8 +1,10 @@
 package com.nightsky.jagent;
 
-import com.nightsky.jagent.assistant.AgentAssistant;
+import dev.langchain4j.memory.ChatMemory;
+
+import com.nightsky.jagent.execution.ChatExecutor;
+import com.nightsky.jagent.io.OutputRenderer;
 import com.nightsky.jagent.memory.CompactableChatMemory;
-import com.nightsky.jagent.support.Console;
 
 import org.apache.commons.io.IOUtils;
 import org.jline.reader.LineReaderBuilder;
@@ -13,7 +15,6 @@ import org.slf4j.LoggerFactory;
 
 import static com.nightsky.jagent.Constants.APP_NAME;
 import static org.apache.commons.lang3.StringUtils.isBlank;
-import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 public class InteractiveConversation implements ConversationCommand {
 
@@ -23,14 +24,17 @@ public class InteractiveConversation implements ConversationCommand {
 
     private final Logger log;
 
-    private final Console console;
+    private final OutputRenderer renderer;
 
-    private AgentAssistant assistant;
+    private final ChatExecutor chatExecutor;
 
-    public InteractiveConversation(AgentAssistant assistant, Console console) {
+    private final ChatMemory memory;
+
+    public InteractiveConversation(ChatExecutor chatExecutor, OutputRenderer renderer, ChatMemory memory) {
         this.log = LoggerFactory.getLogger(getClass());
-        this.assistant = assistant;
-        this.console = console;
+        this.chatExecutor = chatExecutor;
+        this.renderer = renderer;
+        this.memory = memory;
     }
 
     private String cleanUserInput(String s) {
@@ -52,12 +56,12 @@ public class InteractiveConversation implements ConversationCommand {
                 if (isBlank(userInput)) continue;
 
                 if (CLEAR_COMMAND.equals(userInput.toLowerCase())) {
-                    assistant.getChatMemory().clear();
+                    memory.clear();
                     continue;
                 }
 
                 if (COMPACT_COMMAND.equals(userInput.toLowerCase()) &&
-                    (assistant.getChatMemory() instanceof CompactableChatMemory compactableChatMemory)
+                    (memory instanceof CompactableChatMemory compactableChatMemory)
                 ) {
                     compactableChatMemory.compact();
                     continue;
@@ -67,13 +71,8 @@ public class InteractiveConversation implements ConversationCommand {
                     break;
                 }
 
-                console.printThoughts("Working...");
-
-                var response = assistant.prompt(userInput);
-
-                if (isNotBlank(response)) {
-                    console.printf("%s%n", response);
-                }
+                renderer.renderThoughts("Working...");
+                chatExecutor.execute(userInput, renderer);
             } while (true);
         } catch (Exception e) {
             log.error("Fatal error occurred", e);

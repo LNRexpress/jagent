@@ -3,12 +3,12 @@ package com.nightsky.jagent;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
 
-import com.nightsky.jagent.assistant.AgentAssistant;
-import com.nightsky.jagent.assistant.AssistantFactory;
+import com.nightsky.jagent.io.ConsoleOutputRenderer;
+import com.nightsky.jagent.io.OutputRenderer;
 import com.nightsky.jagent.memory.ChatMemoryFactory;
 import com.nightsky.jagent.model.ChatModelFactory;
-import com.nightsky.jagent.support.CommandExecutor;
-import com.nightsky.jagent.support.Console;
+import com.nightsky.jagent.model.StreamingChatModelFactory;
+import com.nightsky.jagent.observer.ThoughtPrinter;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -19,7 +19,6 @@ import org.apache.commons.cli.Options;
 import org.apache.commons.cli.help.HelpFormatter;
 
 import static com.nightsky.jagent.Constants.APP_NAME;
-import static com.nightsky.jagent.Constants.COMMAND_TIMEOUT_MILLIS;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public class Application {
@@ -42,12 +41,23 @@ public class Application {
         }
     }
 
-    private static String extractPromptFrom(CommandLine commandLine, Console console) {
-        return new PromptSupplier(commandLine, console).get();
+    private static String extractPromptFrom(CommandLine commandLine, OutputRenderer renderer) {
+        return new PromptSupplier(commandLine, renderer).get();
     }
 
     private static List<ChatModelListener> asChatModelListenerList(ChatMemory chatMemory) {
         List<ChatModelListener> listeners = new LinkedList<>();
+
+        if (chatMemory instanceof ChatModelListener listener) {
+            listeners.add(listener);
+        }
+
+        return listeners;
+    }
+
+    private static List<ChatModelListener> chatModelListeners(ChatMemory chatMemory, OutputRenderer renderer) {
+        List<ChatModelListener> listeners = new LinkedList<>();
+        listeners.add(new ThoughtPrinter(renderer));
 
         if (chatMemory instanceof ChatModelListener listener) {
             listeners.add(listener);
@@ -61,24 +71,28 @@ public class Application {
         addOptions(options);
         var commandLine = parseCommandLine(options, args);
 
-        var console = new Console();
-        var commandExecutor = new CommandExecutor(COMMAND_TIMEOUT_MILLIS);
+        var renderer = new ConsoleOutputRenderer();
 
-        var prompt = extractPromptFrom(commandLine, console);
+        var prompt = extractPromptFrom(commandLine, renderer);
 
-        var chatMemoryFactory = new ChatMemoryFactory(console);
+        // Initialize chat memory
+        var chatMemoryFactory = new ChatMemoryFactory();
         var chatMemory = chatMemoryFactory.get();
 
-        var chatModelFactory = new ChatModelFactory(asChatModelListenerList(chatMemory));
+        // Initialize chat model
+        var chatModelFactory = new ChatModelFactory(chatModelListeners(chatMemory, renderer));
         var chatModel = chatModelFactory.get();
-        var assistantFactory = new AssistantFactory(chatModel, chatMemory, commandExecutor);
-        var assistant = assistantFactory.get();
-        var agentAssistant = new AgentAssistant(assistant, chatMemory);
+        var streamingChatModelFactory = new StreamingChatModelFactory(asChatModelListenerList(chatMemory));
+        var streamingChatModel = streamingChatModelFactory.get();
+
+        var chatExecutorFactory = new ChatExecutorFactory(chatModel, streamingChatModel, chatMemory);
+        var chatExecutor = chatExecutorFactory.create(false);
+        var streamingChatExecutor = chatExecutorFactory.create(true);
 
         ConversationCommand command =
             (isBlank(prompt))
-                ? new InteractiveConversation(agentAssistant, console)
-                : new NonInteractiveConversation(agentAssistant, prompt, console);
+                ? new InteractiveConversation(streamingChatExecutor, renderer, chatMemory)
+                : () -> chatExecutor.execute(prompt, renderer);
 
         command.execute();
     }
