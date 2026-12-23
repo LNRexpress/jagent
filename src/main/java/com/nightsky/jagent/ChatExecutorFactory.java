@@ -12,32 +12,26 @@ import com.nightsky.jagent.execution.StreamingChatExecutor;
 import com.nightsky.jagent.support.CommandExecutor;
 
 import static com.nightsky.jagent.Constants.COMMAND_TIMEOUT_MILLIS;
+import static java.util.Objects.requireNonNull;
 
 public class ChatExecutorFactory {
 
-    private final ChatModel chatModel;
-    private final StreamingChatModel streamingChatModel;
     private final ChatMemory chatMemory;
 
-    public ChatExecutorFactory(ChatModel chatModel, StreamingChatModel streamingChatModel, ChatMemory chatMemory) {
-        this.chatModel = chatModel;
-        this.streamingChatModel = streamingChatModel;
-        this.chatMemory = chatMemory;
+    public ChatExecutorFactory(ChatMemory chatMemory) {
+        this.chatMemory = requireNonNull(chatMemory);
     }
 
-    public ChatExecutor create(boolean streaming) {
+    public ChatExecutor createBlocking(ChatModel chatModel) {
         var commandExecutor = new CommandExecutor(COMMAND_TIMEOUT_MILLIS);
-
-        if (streaming) {
-            var streamingAssistantFactory = new StreamingAssistantFactory(streamingChatModel, chatMemory, commandExecutor);
-            var streamingAssistant = streamingAssistantFactory.get();
-            return new StreamingChatExecutor(streamingAssistant);
-        }
-
-        var assistantFactory = new AssistantFactory(chatModel, chatMemory, commandExecutor);
-        var assistant = assistantFactory.get();
-
+        var assistant = new AssistantFactory(requireNonNull(chatModel), chatMemory, commandExecutor).get();
         return new BlockingChatExecutor(assistant);
+    }
+
+    public ChatExecutor createStreaming(StreamingChatModel streamingChatModel) {
+        var commandExecutor = new CommandExecutor(COMMAND_TIMEOUT_MILLIS);
+        var assistant = new StreamingAssistantFactory(requireNonNull(streamingChatModel), chatMemory, commandExecutor).get();
+        return new StreamingChatExecutor(assistant);
     }
 
 }

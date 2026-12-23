@@ -68,13 +68,13 @@ public class Application {
 
     private static ConversationCommand blockingCommand(ChatMemory memory, OutputRenderer renderer, String prompt) {
         var model = new ChatModelFactory(chatModelListeners(memory, renderer)).get();
-        var executor = new ChatExecutorFactory(model, null, memory).create(false);
+        var executor = new ChatExecutorFactory(memory).createBlocking(model);
         return () -> executor.execute(prompt, renderer);
     }
 
     private static ConversationCommand streamingCommand(ChatMemory memory, OutputRenderer renderer) {
         var model = new StreamingChatModelFactory(asChatModelListenerList(memory)).get();
-        var executor = new ChatExecutorFactory(null, model, memory).create(true);
+        var executor = new ChatExecutorFactory(memory).createStreaming(model);
         return new InteractiveConversation(executor, renderer, memory);
     }
 
