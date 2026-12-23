@@ -18,11 +18,8 @@ public class StreamingChatExecutor implements ChatExecutor {
         // The latch is used to signal the completion of the model's response
         CountDownLatch latch = new CountDownLatch(1);
 
-        // Using StringBuffer for thread safety
-        StringBuffer responseBuffer = new StringBuffer();
-
         assistant.prompt(prompt)
-            .onPartialResponse(responseBuffer::append)
+            .onPartialResponse((response) -> renderer.renderPartialResponse(response))
             .onPartialThinking((thoughts) -> renderer.renderPartialThoughts(thoughts.text()))
             .onCompleteResponse(chatResponse -> {
                 renderer.renderText("%s%n", "");
@@ -35,7 +32,6 @@ public class StreamingChatExecutor implements ChatExecutor {
             .start();
 
         awaitCompletion(latch, renderer);
-        renderer.renderResponse(responseBuffer.toString());
     }
 
     private void awaitCompletion(CountDownLatch latch, OutputRenderer renderer) {
