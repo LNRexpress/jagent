@@ -10,12 +10,15 @@ import com.nightsky.jagent.model.ChatModelFactory;
 import com.nightsky.jagent.model.StreamingChatModelFactory;
 import com.nightsky.jagent.observer.ThoughtPrinter;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.Options;
+import org.apache.commons.cli.ParseException;
 import org.apache.commons.cli.help.HelpFormatter;
 
 import static com.nightsky.jagent.Constants.APP_NAME;
@@ -23,21 +26,30 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public class Application {
 
+    private static final int SC_SUCCESS = 0;
+    private static final int SC_FAILURE = 1;
+
     private static void addOptions(Options options) {
         options.addOption("p", "prompt", true, "The prompt to submit to the model.");
         options.addOption("pf", "prompt-file", true, "The path to a file containing the prompt to submit to the model.");
     }
 
-    private static CommandLine parseCommandLine(Options options, String[] args) {
-        var parser = new DefaultParser();
-        var formatter = HelpFormatter.builder().get();
-
+    private static Optional<CommandLine> parseOrReport(Options options, String[] args) {
         try {
-            return parser.parse(options, args);
-        } catch (Exception e) {
-            try { formatter.printHelp(APP_NAME, null, options, null, true); } catch (Exception ex) { }
-            System.exit(1);
-            return null;
+            return Optional.of(new DefaultParser().parse(options, args));
+        } catch (ParseException e) {
+            // A failed parse is a usage error, not a crash: show help and exit 1.
+            printHelp(options);
+            return Optional.empty();
+        }
+    }
+
+    private static void printHelp(Options options) {
+        var formatter = HelpFormatter.builder().get();
+        try {
+            formatter.printHelp(APP_NAME, null, options, null, true);
+        } catch (IOException e) {
+            // Help is best-effort; a print failure must not mask the parse error.
         }
     }
 
@@ -73,13 +85,17 @@ public class Application {
         return new InteractiveConversation(executor, renderer, memory);
     }
 
-    public static void main(String [] args) {
+    private static int run(String[] args) {
         var options = new Options();
         addOptions(options);
-        var commandLine = parseCommandLine(options, args);
 
+        Optional<CommandLine> parsed = parseOrReport(options, args);
+        if (parsed.isEmpty()) {
+            return SC_FAILURE;
+        }
+
+        CommandLine commandLine = parsed.get();
         var renderer = new ConsoleOutputRenderer();
-
         var prompt = extractPromptFrom(commandLine, renderer);
 
         // Initialize chat memory
@@ -94,6 +110,15 @@ public class Application {
         }
 
         command.execute();
+
+        return SC_SUCCESS;
+    }
+
+    public static void main(String[] args) {
+        int exitCode = run(args);
+        if (exitCode != SC_SUCCESS) {
+            System.exit(exitCode);
+        }
     }
 
 }
