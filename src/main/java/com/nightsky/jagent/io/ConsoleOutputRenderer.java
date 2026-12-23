@@ -37,8 +37,10 @@ public class ConsoleOutputRenderer implements OutputRenderer {
     public void renderResponse(String response) {
         lock.lock();
         try {
-            System.out.println(response);
-            System.out.flush();
+            if (isNotBlank(response)) {
+                System.out.println(response);
+                System.out.flush();
+            }
         } finally {
             lock.unlock();
         }
@@ -70,10 +72,8 @@ public class ConsoleOutputRenderer implements OutputRenderer {
     public void renderPartialThoughts(String thoughts) {
         lock.lock();
         try {
-            if (isNotBlank(thoughts)) {
-                System.out.print(DIM + ITALIC + thoughts + RESET);
-                System.out.flush();
-            }
+            System.out.print(DIM + ITALIC + thoughts + RESET);
+            System.out.flush();
         } finally {
             lock.unlock();
         }
