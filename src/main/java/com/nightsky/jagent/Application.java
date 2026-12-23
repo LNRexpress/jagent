@@ -10,7 +10,7 @@ import com.nightsky.jagent.model.ChatModelFactory;
 import com.nightsky.jagent.model.StreamingChatModelFactory;
 import com.nightsky.jagent.observer.ThoughtPrinter;
 
-import java.util.LinkedList;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.commons.cli.CommandLine;
@@ -45,35 +45,30 @@ public class Application {
         return new PromptSupplier(commandLine, renderer).get();
     }
 
-    private static List<ChatModelListener> asChatModelListenerList(ChatMemory chatMemory) {
-        List<ChatModelListener> listeners = new LinkedList<>();
+    private static List<ChatModelListener> chatModelListeners(ChatMemory chatMemory, OutputRenderer renderer, boolean includeThoughtPrinter) {
+        List<ChatModelListener> listeners = new ArrayList<>();
+
+        // Streaming already renders partial thoughts via onPartialThinking.
+        // ThoughtPrinter would duplicate that output.
+        if (includeThoughtPrinter) {
+            listeners.add(new ThoughtPrinter(renderer));
+        }
 
         if (chatMemory instanceof ChatModelListener listener) {
             listeners.add(listener);
         }
 
-        return listeners;
-    }
-
-    private static List<ChatModelListener> chatModelListeners(ChatMemory chatMemory, OutputRenderer renderer) {
-        List<ChatModelListener> listeners = new LinkedList<>();
-        listeners.add(new ThoughtPrinter(renderer));
-
-        if (chatMemory instanceof ChatModelListener listener) {
-            listeners.add(listener);
-        }
-
-        return listeners;
+        return List.copyOf(listeners);
     }
 
     private static ConversationCommand blockingCommand(ChatMemory memory, OutputRenderer renderer, String prompt) {
-        var model = new ChatModelFactory(chatModelListeners(memory, renderer)).get();
+        var model = new ChatModelFactory(chatModelListeners(memory, renderer, true)).get();
         var executor = new ChatExecutorFactory(memory).createBlocking(model);
         return () -> executor.execute(prompt, renderer);
     }
 
     private static ConversationCommand streamingCommand(ChatMemory memory, OutputRenderer renderer) {
-        var model = new StreamingChatModelFactory(asChatModelListenerList(memory)).get();
+        var model = new StreamingChatModelFactory(chatModelListeners(memory, renderer, false)).get();
         var executor = new ChatExecutorFactory(memory).createStreaming(model);
         return new InteractiveConversation(executor, renderer, memory);
     }
