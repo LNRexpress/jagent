@@ -109,9 +109,15 @@ public class Application {
             command = blockingCommand(chatMemory, renderer, prompt);
         }
 
-        command.execute();
-
-        return SC_SUCCESS;
+        try {
+            command.execute();
+            return SC_SUCCESS;
+        } catch (Exception e) {
+            // A runtime failure during execution is not a usage error;
+            // report it cleanly so the user sees a message, not a stack trace.
+            renderer.renderError(e);
+            return SC_FAILURE;
+        }
     }
 
     public static void main(String[] args) {
